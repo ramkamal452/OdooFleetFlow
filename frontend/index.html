@@ -147,6 +147,33 @@
 
         <!-- ── DASHBOARD PAGE ── -->
         <div class="page active" id="page-dashboard">
+          <div class="card" style="margin-bottom: 20px; padding: 15px;">
+            <div class="flex items-center gap-4 flex-wrap">
+              <div class="flex-1">
+                <h3 class="section-title">🏠 Command Center</h3>
+                <p class="section-subtitle">Real-time fleet overview</p>
+              </div>
+              <div class="flex gap-2 items-center">
+                <select id="db-filter-type" class="form-control" style="width: auto;">
+                  <option value="">All Types</option>
+                  <option value="truck">Trucks</option>
+                  <option value="van">Vans</option>
+                  <option value="bike">Bikes</option>
+                  <option value="pickup">Pickups</option>
+                  <option value="trailer">Trailers</option>
+                </select>
+                <select id="db-filter-status" class="form-control" style="width: auto;">
+                  <option value="">All Statuses</option>
+                  <option value="available">Available</option>
+                  <option value="on_trip">On Trip</option>
+                  <option value="in_shop">In Shop</option>
+                </select>
+                <input type="text" id="db-filter-region" class="form-control" placeholder="Region..."
+                  style="width: 140px;">
+                <button class="btn btn-primary" onclick="DashboardPage.refresh()">Apply</button>
+              </div>
+            </div>
+          </div>
           <div id="kpi-container">
             <div class="loading">
               <div class="spinner"></div>

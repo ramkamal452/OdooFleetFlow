@@ -20,33 +20,54 @@ class DashboardKPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        total_vehicles = Vehicle.objects.filter(is_retired=False).count()
-        active_fleet = Vehicle.objects.filter(status='on_trip').count()
-        maintenance_alerts = Vehicle.objects.filter(status='in_shop').count()
-        idle_vehicles = Vehicle.objects.filter(status='available', is_retired=False).count()
+        status_filter = request.query_params.get('status')
+        type_filter = request.query_params.get('type')
+        region_filter = request.query_params.get('region')
+
+        vehicles = Vehicle.objects.filter(is_retired=False)
+        trips = Trip.objects.all()
+
+        if status_filter:
+            vehicles = vehicles.filter(status=status_filter)
+        if type_filter:
+            vehicles = vehicles.filter(vehicle_type=type_filter)
+        if region_filter:
+            vehicles = vehicles.filter(region__icontains=region_filter)
+
+        total_vehicles = vehicles.count()
+        active_fleet = vehicles.filter(status='on_trip').count()
+        maintenance_alerts = vehicles.filter(status='in_shop').count()
+        idle_vehicles = vehicles.filter(status='available').count()
         utilization_rate = round((active_fleet / total_vehicles * 100), 1) if total_vehicles else 0
 
-        pending_cargo = Trip.objects.filter(status=Trip.DRAFT).count()
-        total_drivers = Driver.objects.filter(status__in=['on_duty', 'on_trip']).count()
+        # Filter trips based on the filtered vehicles
+        trips = trips.filter(vehicle__in=vehicles)
+        pending_cargo = trips.filter(status=Trip.DRAFT).count()
 
+        # For drivers, we still show systems-wide expiring soon or filtered by trips?
+        # Typically drivers/finance are fleet-wide, but we'll stick to filtered vehicles for revenue.
+        
+        total_drivers = Driver.objects.filter(status__in=['on_duty', 'on_trip']).count()
         from django.utils import timezone
         expiring_soon = Driver.objects.filter(
             license_expiry__lte=timezone.now().date() + timedelta(days=30)
         ).count()
 
-        # Revenue this month
+        # Revenue this month (filtered by vehicles)
         today = date.today()
         month_start = today.replace(day=1)
-        monthly_revenue = Trip.objects.filter(
+        monthly_revenue = trips.filter(
             status=Trip.COMPLETED,
             actual_end__date__gte=month_start
         ).aggregate(total=Sum('actual_revenue'))['total'] or 0
 
         monthly_fuel_cost = FuelLog.objects.filter(
+            vehicle__in=vehicles,
             date__gte=month_start
         ).aggregate(total=Sum('total_cost'))['total'] or 0
 
         monthly_maintenance_cost = MaintenanceLog.objects.filter(
+            vehicle__in=vehicles,
             service_date__gte=month_start,
             status=MaintenanceLog.COMPLETED
         ).aggregate(total=Sum('cost'))['total'] or 0
@@ -78,17 +99,26 @@ class FuelEfficiencyView(APIView):
                 liters=Sum('liters'), cost=Sum('total_cost')
             )
             completed_trips = Trip.objects.filter(vehicle=v, status=Trip.COMPLETED)
+
             total_distance = sum([t.distance_km or 0 for t in completed_trips])
             liters = float(total_fuel['liters'] or 0)
+            total_maintenance = MaintenanceLog.objects.filter(vehicle=v, status=MaintenanceLog.COMPLETED).aggregate(
+                total=Sum('cost'))['total'] or 0
+            total_cost = float(total_fuel['cost'] or 0) + float(total_maintenance)
+            
             efficiency = round(total_distance / liters, 2) if liters > 0 else 0
+            cost_per_km = round(total_cost / total_distance, 2) if total_distance > 0 else 0
+            
             result.append({
                 'vehicle_id': v.id,
                 'vehicle_name': v.name,
                 'license_plate': v.license_plate,
                 'total_liters': liters,
                 'total_fuel_cost': float(total_fuel['cost'] or 0),
+                'total_maintenance_cost': float(total_maintenance),
                 'total_distance_km': round(total_distance, 2),
                 'fuel_efficiency_km_per_liter': efficiency,
+                'cost_per_km': cost_per_km,
             })
         return Response(result)
 

@@ -33,8 +33,32 @@ class TripSerializer(serializers.ModelSerializer):
             )
         if driver and not driver.is_license_valid:
             raise serializers.ValidationError("Driver's license has expired.")
-        if driver and driver.status in ['suspended', 'on_trip']:
-            raise serializers.ValidationError(f"Driver is {driver.get_status_display()} and cannot be assigned.")
+        if driver and vehicle:
+            # License Category Matching
+            # A -> Bike
+            # B -> Van, Pickup
+            # C -> Truck
+            # D -> Trailer
+            # ALL -> Everything
+            category = driver.license_category
+            v_type = vehicle.vehicle_type
+            
+            allowed = False
+            if category == 'ALL':
+                allowed = True
+            elif category == 'A' and v_type == 'bike':
+                allowed = True
+            elif category == 'B' and v_type in ['van', 'pickup']:
+                allowed = True
+            elif category == 'C' and v_type == 'truck':
+                allowed = True
+            elif category == 'D' and v_type == 'trailer':
+                allowed = True
+
+            if not allowed:
+                raise serializers.ValidationError(
+                    f"Driver's license category '{category}' is not valid for vehicle type '{v_type}'."
+                )
 
         return data
 

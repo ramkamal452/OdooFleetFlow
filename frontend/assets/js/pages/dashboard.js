@@ -1,29 +1,54 @@
 /**
  * Dashboard Page - KPIs and charts
  */
-Router.register('dashboard', async () => {
+/**
+ * Dashboard Page - KPIs and charts
+ */
+const DashboardPage = {
+  async init() {
     Utils.showLoading('kpi-container');
     Utils.showLoading('chart-trip-status');
+    await this.loadData();
+  },
 
+  async refresh() {
+    const type = document.getElementById('db-filter-type').value;
+    const status = document.getElementById('db-filter-status').value;
+    const region = document.getElementById('db-filter-region').value;
+
+    const params = new URLSearchParams();
+    if (type) params.append('type', type);
+    if (status) params.append('status', status);
+    if (region) params.append('region', region);
+
+    const queryString = params.toString() ? '?' + params.toString() : '';
+    await this.loadData(queryString);
+  },
+
+  async loadData(params = '') {
     try {
-        const kpis = await Api.analytics.kpis();
-        renderKPIs(kpis);
+      const kpis = await Api.get('/analytics/dashboard-kpis/' + params);
+      renderKPIs(kpis);
 
-        // Load charts
-        const [tripData, fuelData] = await Promise.all([
-            Api.trips.list('?ordering=-created_at').catch(() => ({ results: [] })),
-            Api.analytics.fuelEfficiency().catch(() => []),
-        ]);
-        renderTripStatusChart(tripData.results || tripData);
-        renderFuelChart(fuelData.slice(0, 8));
+      // Load charts (charts are usually fleet-wide unless specified, 
+      // but we'll reflect the filters for consistency where possible)
+      const [tripData, fuelData] = await Promise.all([
+        Api.trips.list(params ? params + '&ordering=-created_at' : '?ordering=-created_at').catch(() => ({ results: [] })),
+        Api.analytics.fuelEfficiency().catch(() => []),
+      ]);
+      renderTripStatusChart(tripData.results || tripData);
+      renderFuelChart(fuelData.slice(0, 8));
     } catch (err) {
-        document.getElementById('kpi-container').innerHTML =
-            '<div class="alert alert-danger">Failed to load dashboard data. Make sure the backend is running.</div>';
+      document.getElementById('kpi-container').innerHTML =
+        '<div class="alert alert-danger">Failed to load dashboard data. Make sure the backend is running.</div>';
     }
-});
+  }
+};
+
+Router.register('dashboard', () => DashboardPage.init());
 
 function renderKPIs(kpis) {
-    document.getElementById('kpi-container').innerHTML = `
+  document.getElementById('kpi-container').innerHTML = `
     <div class="kpi-grid">
       <div class="kpi-card blue">
         <div class="kpi-icon">🚛</div>
@@ -78,45 +103,45 @@ function renderKPIs(kpis) {
 }
 
 function renderTripStatusChart(trips) {
-    const counts = { draft: 0, dispatched: 0, in_transit: 0, completed: 0, cancelled: 0 };
-    trips.forEach(t => { if (counts[t.status] !== undefined) counts[t.status]++; });
+  const counts = { draft: 0, dispatched: 0, in_transit: 0, completed: 0, cancelled: 0 };
+  trips.forEach(t => { if (counts[t.status] !== undefined) counts[t.status]++; });
 
-    const ctx = document.getElementById('trip-status-chart');
-    if (!ctx) return;
-    if (window._tripChart) window._tripChart.destroy();
-    window._tripChart = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-            labels: ['Draft', 'Dispatched', 'In Transit', 'Completed', 'Cancelled'],
-            datasets: [{ data: Object.values(counts), backgroundColor: ['#64748b', '#3b82f6', '#06b6d4', '#10b981', '#ef4444'], borderWidth: 0 }]
-        },
-        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 12 } } } } }
-    });
-    document.getElementById('chart-trip-status').innerHTML = '';
+  const ctx = document.getElementById('trip-status-chart');
+  if (!ctx) return;
+  if (window._tripChart) window._tripChart.destroy();
+  window._tripChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Draft', 'Dispatched', 'In Transit', 'Completed', 'Cancelled'],
+      datasets: [{ data: Object.values(counts), backgroundColor: ['#64748b', '#3b82f6', '#06b6d4', '#10b981', '#ef4444'], borderWidth: 0 }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 12 } } } } }
+  });
+  document.getElementById('chart-trip-status').innerHTML = '';
 }
 
 function renderFuelChart(data) {
-    const ctx = document.getElementById('fuel-efficiency-chart');
-    if (!ctx || !data.length) return;
-    if (window._fuelChart) window._fuelChart.destroy();
-    window._fuelChart = new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: data.map(d => d.vehicle_name),
-            datasets: [{
-                label: 'km/L',
-                data: data.map(d => d.fuel_efficiency_km_per_liter),
-                backgroundColor: 'rgba(59,130,246,0.7)',
-                borderRadius: 6,
-            }]
-        },
-        options: {
-            responsive: true,
-            plugins: { legend: { display: false } },
-            scales: {
-                x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: '#1e293b' } },
-                y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
-            }
-        }
-    });
+  const ctx = document.getElementById('fuel-efficiency-chart');
+  if (!ctx || !data.length) return;
+  if (window._fuelChart) window._fuelChart.destroy();
+  window._fuelChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.vehicle_name),
+      datasets: [{
+        label: 'km/L',
+        data: data.map(d => d.fuel_efficiency_km_per_liter),
+        backgroundColor: 'rgba(59,130,246,0.7)',
+        borderRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: '#1e293b' } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } }
+      }
+    }
+  });
 }

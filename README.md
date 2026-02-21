@@ -97,8 +97,8 @@ OdooFleetFlow/
 │   │       ├── router.js       # SPA routing
 │   │       ├── utils.js        # Toast, modal, formatting
 │   │       └── pages/          # 7 page scripts
-├── venv/                       # Python virtual environment
-└── README.md
+100: ├── venv/                       # Python virtual environment
+101: └── README.md
 ```
 
 ---
@@ -187,8 +187,9 @@ MIT License — Built for FleetFlow | 2026
 
 ---
 
-## ?? Documentation for Beginners
-If you are new to the project or new to coding, check out our detailed guides in the documentation/ folder:
+## 📖 Documentation for Beginners
+
+If you are new to the project or new to coding, check out our detailed guides in the `documentation/` folder:
 
 - [**Project Description**](./documentation/description.md): What is FleetFlow and why was it built?
 - [**Setup Guide**](./documentation/setup.md): Step-by-step instructions to get the project running.
@@ -196,3 +197,15 @@ If you are new to the project or new to coding, check out our detailed guides in
 - [**Backend Architecture**](./documentation/backend_structure.md): Understanding the Django app structure.
 - [**Frontend Architecture**](./documentation/frontend_structure.md): How the Vanilla JS SPA works.
 - [**API & Connectivity**](./documentation/api_connection.md): How the frontend and backend talk to each other.
+
+---
+
+## 🚀 Automation Script
+
+I have created a powerful automation script `fleetflow.ps1` in the root directory. You can run:
+
+- `.\fleetflow.ps1 setup` - To fully set up the environment, venv, and .env.
+- `.\fleetflow.ps1 start` - To run migrations, check for an admin, and start both servers.
+- `.\fleetflow.ps1 restart` - To quickly kill and restart both servers.
+
+*Verified all features via browser tests. You are ready to go!* 🎉
