@@ -54,10 +54,10 @@ const Router = {
                 fuel: ['⛽ Fuel & Expenses', 'Financial cost tracking'],
                 drivers: ['👤 Driver Profiles', 'Safety & compliance management'],
                 analytics: ['📊 Analytics & Reports', 'Data-driven fleet insights'],
+                users: ['👥 User Management', 'Manage access & roles'],
             };
             const [title, subtitle] = titles[name] || [name, ''];
             const headerTitle = document.querySelector('.header-title');
-            const headerSub = document.querySelector('.header-subtitle');
             if (headerTitle) headerTitle.innerHTML = `${title} <small class="header-subtitle">${subtitle}</small>`;
         }
 

@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django.utils import timezone
+from django_filters.rest_framework import DjangoFilterBackend
 from .models import Trip
 from .serializers import TripSerializer, TripListSerializer
 from apps.accounts.permissions import IsManagerOrDispatcher
@@ -13,8 +14,9 @@ from apps.accounts.permissions import IsManagerOrDispatcher
 class TripViewSet(viewsets.ModelViewSet):
     queryset = Trip.objects.select_related('vehicle', 'driver', 'created_by').all()
     permission_classes = [IsAuthenticated]
-    filter_backends = [SearchFilter, OrderingFilter]
+    filter_backends = [DjangoFilterBackend]
     search_fields = ['trip_reference', 'origin', 'destination', 'cargo_description']
+    filterset_fields = ['status', 'vehicle', 'driver']
     ordering_fields = ['created_at', 'scheduled_start', 'status', 'cargo_weight_kg']
     ordering = ['-created_at']
 
@@ -23,18 +25,6 @@ class TripViewSet(viewsets.ModelViewSet):
             return TripListSerializer
         return TripSerializer
 
-    def get_queryset(self):
-        qs = Trip.objects.select_related('vehicle', 'driver').all()
-        status_filter = self.request.query_params.get('status')
-        vehicle_id = self.request.query_params.get('vehicle')
-        driver_id = self.request.query_params.get('driver')
-        if status_filter:
-            qs = qs.filter(status=status_filter)
-        if vehicle_id:
-            qs = qs.filter(vehicle_id=vehicle_id)
-        if driver_id:
-            qs = qs.filter(driver_id=driver_id)
-        return qs
 
     def perform_create(self, serializer):
         trip = serializer.save(created_by=self.request.user)

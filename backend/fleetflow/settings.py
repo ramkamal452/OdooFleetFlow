@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'apps.fuel',
     'apps.analytics',
     'apps.safety',
+    'django_filters',
 ]
 
 MIDDLEWARE = [

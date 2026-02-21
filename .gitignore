@@ -47,3 +47,12 @@ htmlcov/
 # Secrets
 *.pem
 *.key
+
+
+# Documentation
+documentation/
+
+#.md
+doc.md
+FleetFlow_ModularFleet.pdf
+

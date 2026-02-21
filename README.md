@@ -184,3 +184,15 @@ DB_USE_MYSQL=False    # SQLite auto-created at backend/fleetflow_dev.sqlite3
 ## 📝 License
 
 MIT License — Built for FleetFlow | 2026
+
+---
+
+## ?? Documentation for Beginners
+If you are new to the project or new to coding, check out our detailed guides in the documentation/ folder:
+
+- [**Project Description**](./documentation/description.md): What is FleetFlow and why was it built?
+- [**Setup Guide**](./documentation/setup.md): Step-by-step instructions to get the project running.
+- [**Project Flow**](./documentation/project_flow.md): How data moves through the trip and maintenance cycles.
+- [**Backend Architecture**](./documentation/backend_structure.md): Understanding the Django app structure.
+- [**Frontend Architecture**](./documentation/frontend_structure.md): How the Vanilla JS SPA works.
+- [**API & Connectivity**](./documentation/api_connection.md): How the frontend and backend talk to each other.

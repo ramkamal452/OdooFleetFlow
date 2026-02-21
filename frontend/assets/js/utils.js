@@ -26,6 +26,10 @@ const Utils = {
         const el = document.getElementById(id);
         if (el) el.classList.remove('open');
     },
+    modal(id, open) {
+        if (open) this.openModal(id);
+        else this.closeModal(id);
+    },
     closeAllModals() {
         document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
     },
@@ -54,9 +58,22 @@ const Utils = {
             draft: 'Draft', dispatched: 'Dispatched', in_transit: 'In Transit',
             completed: 'Completed', cancelled: 'Cancelled',
             pending: 'Pending', in_progress: 'In Progress',
+            active: 'Active', inactive: 'Inactive'
         };
         const label = labels[status] || status;
         return `<span class="pill pill-${status}">${label}</span>`;
+    },
+    statusPill(s) { return this.pill(s); },
+
+    roleBadge(role) {
+        const badges = {
+            manager: ['Manager', 'bg-error'],
+            dispatcher: ['Dispatcher', 'bg-primary'],
+            safety_officer: ['Safety Officer', 'bg-warning'],
+            financial_analyst: ['Financial Analyst', 'bg-success']
+        };
+        const [label, color] = badges[role] || [role, 'bg-muted'];
+        return `<span class="badge ${color}">${label}</span>`;
     },
 
     // Score bar
@@ -69,6 +86,11 @@ const Utils = {
     showLoading(containerId) {
         const el = document.getElementById(containerId);
         if (el) el.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+    },
+
+    loading(show) {
+        const loader = document.getElementById('global-loader');
+        if (loader) loader.style.display = show ? 'flex' : 'none';
     },
 
     // Empty state
