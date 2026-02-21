@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FleetFlow | Fleet & Logistics Management System</title>
+  <meta name="description" content="FleetFlow - Centralized fleet management, driver safety, trip dispatch, and financial analytics platform.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚛</text></svg>">
+  <link rel="stylesheet" href="assets/css/main.css">
+</head>
+<body>
+
+<!-- ─── TOAST CONTAINER ──────────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<!-- ─── LOGIN PAGE ───────────────────────────────────────────── -->
+<div id="login-page" class="login-page" style="display:flex;">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon-lg">🚛</div>
+      <h1>FleetFlow</h1>
+      <p>Fleet & Logistics Management System</p>
+    </div>
+
+    <div id="login-error" class="alert alert-danger" style="display:none"></div>
+
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="login-email" class="form-control" placeholder="admin@fleetflow.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="login-password" class="form-control" placeholder="••••••••" required>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;margin-bottom:20px">
+        <a href="#" onclick="showForgotPassword()" style="font-size:13px;color:var(--primary-light);text-decoration:none;">Forgot Password?</a>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full" id="login-btn">
+        <span id="login-spinner" class="hidden" style="width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block"></span>
+        Sign In to FleetFlow
+      </button>
+    </form>
+
+    <hr class="login-divider">
+    <p style="text-align:center;font-size:12px;color:var(--text-muted)">
+      Default: admin@fleetflow.com / Admin@1234
+    </p>
+  </div>
+</div>
+
+<!-- ─── MAIN APP ─────────────────────────────────────────────── -->
+<div id="app-wrapper" id="app" style="display:none;min-height:100vh;">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🚛</div>
+      <div>
+        <div class="logo-text">FleetFlow</div>
+        <div class="logo-sub">FLEET MANAGEMENT</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-label">Overview</div>
+        <div class="nav-item" data-page="dashboard" onclick="Router.navigate('dashboard')">
+          <span class="nav-icon">🏠</span> Command Center
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">Fleet Operations</div>
+        <div class="nav-item" data-page="vehicles" onclick="Router.navigate('vehicles')">
+          <span class="nav-icon">🚛</span> Vehicle Registry
+        </div>
+        <div class="nav-item" data-page="trips" onclick="Router.navigate('trips')" data-role="manager,dispatcher">
+          <span class="nav-icon">📍</span> Trip Management
+        </div>
+        <div class="nav-item" data-page="maintenance" onclick="Router.navigate('maintenance')">
+          <span class="nav-icon">🔧</span> Maintenance Logs
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">People</div>
+        <div class="nav-item" data-page="drivers" onclick="Router.navigate('drivers')" data-role="manager,safety_officer">
+          <span class="nav-icon">👤</span> Driver Profiles
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-label">Finance</div>
+        <div class="nav-item" data-page="fuel" onclick="Router.navigate('fuel')" data-role="manager,financial_analyst">
+          <span class="nav-icon">⛽</span> Fuel & Expenses
+        </div>
+        <div class="nav-item" data-page="analytics" onclick="Router.navigate('analytics')" data-role="manager,financial_analyst">
+          <span class="nav-icon">📊</span> Analytics & Reports
+        </div>
+      </div>
+    </nav>
+
+    <div class="sidebar-user">
+      <div class="user-avatar" id="user-avatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="user-name">Admin</div>
+        <div class="user-role" id="user-role">Manager</div>
+      </div>
+      <button class="logout-btn" onclick="Auth.logout()" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-title">🏠 Command Center <small class="header-subtitle">Real-time fleet overview</small></div>
+      <div class="header-actions">
+        <span class="time-display" id="time-display"></span>
+        <button class="btn btn-outline btn-sm" onclick="Auth.logout()">⏻ Logout</button>
+      </div>
+    </header>
+
+    <!-- PAGE CONTENT -->
+    <div class="page-content">
+
+      <!-- ── DASHBOARD PAGE ── -->
+      <div class="page active" id="page-dashboard">
+        <div id="kpi-container"><div class="loading"><div class="spinner"></div></div></div>
+        <div class="grid-2" style="margin-top:20px">
+          <div class="card chart-card">
+            <h3 class="section-title" style="margin-bottom:16px">📦 Trip Status Distribution</h3>
+            <div id="chart-trip-status"><div class="loading"><div class="spinner"></div></div></div>
+            <canvas id="trip-status-chart" height="220"></canvas>
+          </div>
+          <div class="card chart-card">
+            <h3 class="section-title" style="margin-bottom:16px">⛽ Fuel Efficiency (km/L)</h3>
+            <canvas id="fuel-efficiency-chart" height="220"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── VEHICLES PAGE ── -->
+      <div class="page" id="page-vehicles">
+        <div class="section-header">
+          <div>
+            <div class="section-title">🚛 Vehicle Registry</div>
+            <div class="section-subtitle">Manage your fleet assets</div>
+          </div>
+          <div class="section-actions">
+            <input class="search-input" type="text" placeholder="Search vehicles..." oninput="Utils.debounce(() => loadVehicles(this.value), 400)()">
+            <select class="form-control" style="width:auto" onchange="filterVehiclesByType(this.value)">
+              <option value="">All Types</option>
+              <option value="truck">Truck</option><option value="van">Van</option>
+              <option value="bike">Bike</option><option value="pickup">Pickup</option><option value="trailer">Trailer</option>
+            </select>
+            <select class="form-control" style="width:auto" onchange="filterVehiclesByStatus(this.value)">
+              <option value="">All Status</option>
+              <option value="available">Available</option><option value="on_trip">On Trip</option>
+              <option value="in_shop">In Shop</option><option value="retired">Retired</option>
+            </select>
+            <button class="btn btn-primary" onclick="openAddVehicleModal()">➕ Add Vehicle</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Vehicle</th><th>License Plate</th><th>Type</th><th>Max Capacity</th>
+                <th>Odometer</th><th>Region</th><th>Status</th><th>Active</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="vehicles-table-body"><tr><td colspan="9"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── TRIPS PAGE ── -->
+      <div class="page" id="page-trips">
+        <div class="section-header">
+          <div>
+            <div class="section-title">📍 Trip Management</div>
+            <div class="section-subtitle">Create, dispatch, and track shipments</div>
+          </div>
+          <div class="section-actions">
+            <input class="search-input" type="text" placeholder="Search trips..." oninput="Utils.debounce(() => loadTrips(this.value), 400)()">
+            <select class="form-control" style="width:auto" onchange="filterTripsByStatus(this.value)">
+              <option value="">All Status</option>
+              <option value="draft">Draft</option><option value="dispatched">Dispatched</option>
+              <option value="in_transit">In Transit</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+            </select>
+            <button class="btn btn-primary" onclick="openCreateTripModal()">🚀 Create Trip</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Reference</th><th>Vehicle</th><th>Driver</th><th>Origin</th>
+                <th>Destination</th><th>Cargo (kg)</th><th>Status</th><th>Revenue</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="trips-table-body"><tr><td colspan="9"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── MAINTENANCE PAGE ── -->
+      <div class="page" id="page-maintenance">
+        <div class="section-header">
+          <div>
+            <div class="section-title">🔧 Maintenance & Service Logs</div>
+            <div class="section-subtitle">Track vehicle health and service history</div>
+          </div>
+          <div class="section-actions">
+            <input class="search-input" type="text" placeholder="Search logs..." oninput="Utils.debounce(() => loadMaintenance(this.value), 400)()">
+            <button class="btn btn-primary" onclick="openAddMaintenanceModal()">➕ Log Service</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Vehicle</th><th>Service Type</th><th>Date</th><th>Technician</th>
+                <th>Service Centre</th><th>Cost</th><th>Status</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="maintenance-table-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── FUEL & EXPENSES PAGE ── -->
+      <div class="page" id="page-fuel">
+        <div class="section-header">
+          <div>
+            <div class="section-title">⛽ Fuel & Expense Logs</div>
+            <div class="section-subtitle">Financial cost tracking per vehicle</div>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-primary" onclick="openAddFuelModal()">⛽ Log Fuel</button>
+            <button class="btn btn-outline" onclick="openAddExpenseModal()">💸 Log Expense</button>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3 class="section-title mb-4">Fuel Logs</h3>
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Date</th><th>Vehicle</th><th>Liters</th><th>Rate</th><th>Total</th><th>Odometer</th><th>Station</th><th></th></tr></thead>
+                <tbody id="fuel-table-body"><tr><td colspan="7"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="section-title mb-4">Expenses</h3>
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Date</th><th>Category</th><th>Vehicle</th><th>Amount</th><th>Description</th><th></th></tr></thead>
+                <tbody id="expenses-table-body"><tr><td colspan="6"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── DRIVERS PAGE ── -->
+      <div class="page" id="page-drivers">
+        <div class="section-header">
+          <div>
+            <div class="section-title">👤 Driver Profiles & Safety</div>
+            <div class="section-subtitle">Compliance, performance, and safety management</div>
+          </div>
+          <div class="section-actions">
+            <input class="search-input" type="text" placeholder="Search drivers..." oninput="Utils.debounce(() => loadDrivers(this.value), 400)()">
+            <button class="btn btn-primary" onclick="openAddDriverModal()">➕ Add Driver</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="table-wrapper">
+            <table>
+              <thead><tr>
+                <th>Driver</th><th>License</th><th>Expiry</th><th>Phone</th>
+                <th>Status</th><th>Safety Score</th><th>Trips / Rate</th><th>Actions</th>
+              </tr></thead>
+              <tbody id="drivers-table-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ANALYTICS PAGE ── -->
+      <div class="page" id="page-analytics">
+        <div class="section-header">
+          <div>
+            <div class="section-title">📊 Analytics & Financial Reports</div>
+            <div class="section-subtitle">Data-driven decision making</div>
+          </div>
+          <div class="section-actions">
+            <button class="btn btn-outline btn-sm" onclick="exportData('trips')">📥 Export Trips CSV</button>
+            <button class="btn btn-outline btn-sm" onclick="exportData('fuel')">📥 Export Fuel CSV</button>
+            <button class="btn btn-outline btn-sm" onclick="exportData('drivers')">📥 Export Drivers CSV</button>
+            <button class="btn btn-primary btn-sm" onclick="exportPDF()">📄 Export PDF Report</button>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid-2 mb-6">
+          <div class="card" style="height:320px">
+            <div class="section-title mb-4" style="font-size:15px">💰 Revenue vs. Operational Cost</div>
+            <canvas id="roi-chart" height="240"></canvas>
+          </div>
+          <div class="card" style="height:320px">
+            <div class="section-title mb-4" style="font-size:15px">📊 Cost Breakdown by Vehicle</div>
+            <canvas id="cost-breakdown-chart" height="240"></canvas>
+          </div>
+        </div>
+
+        <!-- ROI Table -->
+        <div class="card mb-6">
+          <h3 class="section-title mb-4">🏆 Vehicle ROI Analysis</h3>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Vehicle</th><th>Revenue</th><th>Fuel Cost</th><th>Maintenance</th><th>Total Op. Cost</th><th>Net Profit</th><th>Acquisition Cost</th><th>ROI %</th></tr></thead>
+              <tbody id="roi-table-body"><tr><td colspan="8"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Two panel tables -->
+        <div class="grid-2 mb-6">
+          <div class="card">
+            <h3 class="section-title mb-4">⛽ Fuel Efficiency</h3>
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Vehicle</th><th>Liters</th><th>Fuel Cost</th><th>Distance</th><th>km/L</th></tr></thead>
+                <tbody id="fuel-eff-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="section-title mb-4">💸 Cost Per Vehicle</h3>
+            <div class="table-wrapper">
+              <table>
+                <thead><tr><th>Vehicle</th><th>Fuel</th><th>Maintenance</th><th>Other</th><th>Total</th><th>Trips</th><th>Per Trip</th></tr></thead>
+                <tbody id="cost-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Safety Leaderboard -->
+        <div class="card">
+          <h3 class="section-title mb-4">🛡️ Driver Safety Leaderboard</h3>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>#</th><th>Driver</th><th>Safety Score</th><th>Total Incidents</th><th>Unresolved</th><th>Completion Rate</th><th>Status</th></tr></thead>
+              <tbody id="safety-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </main>
+</div><!-- /app-wrapper -->
+
+
+<!-- ═══════════════════════════════════════════════════════════════
+     MODALS
+═══════════════════════════════════════════════════════════════ -->
+
+<!-- Vehicle Modal -->
+<div class="modal-backdrop" id="vehicle-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title" id="vehicle-modal-title">Add Vehicle</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="vehicle-form">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Vehicle Name *</label><input name="name" class="form-control" placeholder="Van-05" required></div>
+          <div class="form-group"><label class="form-label">Model *</label><input name="model" class="form-control" placeholder="Toyota HiAce" required></div>
+          <div class="form-group"><label class="form-label">License Plate *</label><input name="license_plate" class="form-control" placeholder="KA-01-AB-1234" required></div>
+          <div class="form-group"><label class="form-label">Vehicle Type</label>
+            <select name="vehicle_type" class="form-control">
+              <option value="van">Van</option><option value="truck">Truck</option>
+              <option value="bike">Bike</option><option value="pickup">Pickup</option><option value="trailer">Trailer</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Year</label><input name="year" type="number" class="form-control" placeholder="2023" min="2000" max="2030"></div>
+          <div class="form-group"><label class="form-label">Fuel Type</label>
+            <select name="fuel_type" class="form-control">
+              <option value="diesel">Diesel</option><option value="petrol">Petrol</option><option value="cng">CNG</option><option value="electric">Electric</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Max Capacity (kg) *</label><input name="max_capacity_kg" type="number" step="0.01" class="form-control" placeholder="500" required></div>
+          <div class="form-group"><label class="form-label">Odometer (km)</label><input name="odometer" type="number" step="0.01" class="form-control" placeholder="0"></div>
+          <div class="form-group"><label class="form-label">Acquisition Cost (₹)</label><input name="acquisition_cost" type="number" step="0.01" class="form-control" placeholder="0"></div>
+          <div class="form-group"><label class="form-label">Region</label><input name="region" class="form-control" placeholder="North Zone"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2" placeholder="Additional notes..."></textarea></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="Utils.closeModal('vehicle-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveVehicle()">💾 Save Vehicle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Trip Create Modal -->
+<div class="modal-backdrop" id="trip-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">🚀 Create New Trip</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="trip-form">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Vehicle *</label>
+            <select id="trip-vehicle" name="vehicle" class="form-control" required><option value="">Loading...</option></select>
+          </div>
+          <div class="form-group"><label class="form-label">Driver *</label>
+            <select id="trip-driver" name="driver" class="form-control" required><option value="">Loading...</option></select>
+          </div>
+          <div class="form-group"><label class="form-label">Origin *</label><input name="origin" class="form-control" placeholder="City / Warehouse" required></div>
+          <div class="form-group"><label class="form-label">Destination *</label><input name="destination" class="form-control" placeholder="City / Customer" required></div>
+          <div class="form-group">
+            <label class="form-label">Cargo Weight (kg) *</label>
+            <input id="trip-cargo" name="cargo_weight_kg" type="number" step="0.01" class="form-control" placeholder="450" required>
+            <div id="cargo-warning" class="form-error" style="display:none"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Scheduled Start</label><input name="scheduled_start" type="datetime-local" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Estimated Revenue (₹)</label><input name="estimated_revenue" type="number" step="0.01" class="form-control" placeholder="0"></div>
+          <div class="form-group"><label class="form-label">Cargo Description</label><input name="cargo_description" class="form-control" placeholder="Electronics, Groceries..."></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="Utils.closeModal('trip-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTrip()">🚀 Create Trip</button>
+    </div>
+  </div>
+</div>
+
+<!-- Trip Detail Modal -->
+<div class="modal-backdrop" id="trip-detail-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">📍 Trip Details</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body" id="trip-detail-content"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="Utils.closeModal('trip-detail-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Maintenance Modal -->
+<div class="modal-backdrop" id="maintenance-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">🔧 Log Service / Maintenance</span>
+      <button class="modal-close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-warning">⚠️ Logging maintenance will automatically set the vehicle status to <strong>In Shop</strong>.</div>
+      <form id="maintenance-form">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Vehicle *</label>
+            <select id="maint-vehicle" name="vehicle" class="form-control" required><option value="">Select Vehicle</option></select>
+          </div>
+          <div class="form-group"><label class="form-label">Service Type *</label>
+            <select name="service_type" class="form-control" required>
+              <option value="oil_change">Oil Change</option><option value="tire_rotation">Tire Rotation</option>
+              <option value="brake_service">Brake Service</option><option value="engine_repair">Engine Repair</option>
+              <option value="transmission">Transmission</option><option value="body_repair">Body Repair</option>
+              <option value="electrical">Electrical</option><option value="ac_service">A/C Service</option>
+              <option value="inspection">Inspection</option><option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Service Date *</label><input name="service_date" type="date" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Est. Completion</label><input name="estimated_completion" type="date" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Technician</label><input name="technician" class="form-control" placeholder="John Doe"></div>
+          <div class="form-group"><label class="form-label">Service Centre</label><input name="service_centre" class="form-control" placeholder="Auto Workshop"></div>
+          <div class="form-group"><label class="form-label">Cost (₹)</label><input name="cost" type="number" step="0.01" class="form-control" placeholder="0"></div>
+          <div class="form-group"><label class="form-label">Status</label>
+            <select name="status" class="form-control"><option value="pending">Pending</option><option value="in_progress">In Progress</option></select>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">Description *</label><textarea name="description" class="form-control" rows="3" required placeholder="Describe the service work..."></textarea></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="Utils.closeModal('maintenance-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMaintenance()">💾 Log Service</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fuel Modal -->
+<div class="modal-backdrop" id="fuel-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">⛽ Log Fuel Fill</span><button class="modal-close">✕</button></div>
+    <div class="modal-body">
+      <form id="fuel-form">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Vehicle *</label>
+            <select id="fuel-vehicle" name="vehicle" class="form-control" required></select>
+          </div>
+          <div class="form-group"><label class="form-label">Date *</label><input name="date" type="date" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Liters *</label><input name="liters" type="number" step="0.01" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Cost Per Liter (₹) *</label><input name="cost_per_liter" type="number" step="0.01" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Odometer (km)</label><input name="odometer" type="number" step="0.01" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Fuel Station</label><input name="fuel_station" class="form-control"></div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="Utils.closeModal('fuel-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveFuel()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Expense Modal -->
+<div class="modal-backdrop" id="expense-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title">💸 Log Expense</span><button class="modal-close">✕</button></div>
+    <div class="modal-body">
+      <form id="expense-form">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Vehicle</label>
+            <select id="exp-vehicle" name="vehicle" class="form-control"></select>
+          </div>
+          <div class="form-group"><label class="form-label">Category *</label>
+            <select name="category" class="form-control" required>
+              <option value="fuel">Fuel</option><option value="maintenance">Maintenance</option>
+              <option value="toll">Toll/Tax</option><option value="parking">Parking</option>
+              <option value="insurance">Insurance</option><option value="salary">Driver Salary</option>
+              <option value="fine">Traffic Fine</option><option value="miscellaneous">Miscellaneous</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Amount (₹) *</label><input name="amount" type="number" step="0.01" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Date *</label><input name="date" type="date" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Receipt No.</label><input name="receipt_number" class="form-control"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Description</label><textarea name="description" class="form-control" rows="2"></textarea></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="Utils.closeModal('expense-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveExpense()">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Driver Modal -->
+<div class="modal-backdrop" id="driver-modal">
+  <div class="modal modal-lg">
+    <div class="modal-header"><span class="modal-title" id="driver-modal-title">Add Driver</span><button class="modal-close">✕</button></div>
+    <div class="modal-body">
+      <form id="driver-form">
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Full Name *</label><input name="full_name" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Email</label><input name="email" type="email" class="form-control"></div>
+          <div class="form-group"><label class="form-label">Phone *</label><input name="phone" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Date of Birth</label><input name="date_of_birth" type="date" class="form-control"></div>
+          <div class="form-group"><label class="form-label">License Number *</label><input name="license_number" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">License Category *</label>
+            <select name="license_category" class="form-control" required>
+              <option value="A">A - Bike/Motorcycle</option><option value="B" selected>B - Van/Car</option>
+              <option value="C">C - Truck/HGV</option><option value="D">D - Trailer/Heavy</option><option value="ALL">ALL - All Categories</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">License Expiry *</label><input name="license_expiry" type="date" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Joined Date</label><input name="joined_date" type="date" class="form-control"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="Utils.closeModal('driver-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDriver()">💾 Save Driver</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═════════════════════════════════════════════════════════════
+     SCRIPTS (Order matters: utils → api → auth → router → pages)
+═════════════════════════════════════════════════════════════ -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/auth.js"></script>
+<script src="assets/js/utils.js"></script>
+<script src="assets/js/router.js"></script>
+<script src="assets/js/pages/dashboard.js"></script>
+<script src="assets/js/pages/vehicles.js"></script>
+<script src="assets/js/pages/trips.js"></script>
+<script src="assets/js/pages/maintenance.js"></script>
+<script src="assets/js/pages/fuel.js"></script>
+<script src="assets/js/pages/drivers.js"></script>
+<script src="assets/js/pages/analytics.js"></script>
+
+<script>
+// ── App Bootstrap ──────────────────────────────────────────────
+async function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('login-btn');
+  const spinner = document.getElementById('login-spinner');
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  spinner.classList.remove('hidden');
+
+  try {
+    const email = document.getElementById('login-email').value;
+    const password = document.getElementById('login-password').value;
+    await Auth.login(email, password);
+    Router.navigate('dashboard');
+  } catch (err) {
+    errEl.textContent = Utils.getError(err);
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    spinner.classList.add('hidden');
+  }
+}
+
+function showForgotPassword() {
+  const email = prompt('Enter your email address to receive reset instructions:');
+  if (!email) return;
+  Api.auth.forgotPassword(email)
+    .then(() => Utils.toast('Reset instructions sent (check console in dev)', 'success'))
+    .catch(err => Utils.toast(Utils.getError(err), 'error'));
+}
+
+// Initialize app
+document.addEventListener('DOMContentLoaded', () => {
+  Utils.startClock();
+  Router.init();
+});
+</script>
+</body>
+</html>

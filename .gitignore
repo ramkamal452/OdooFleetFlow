@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment
+venv/
+env/
+.venv/
+ENV/
+
+# Django
+*.log
+local_settings.py
+backend/fleetflow_dev.sqlite3
+backend/db.sqlite3
+backend/staticfiles/
+backend/media/
+backend/static/
+
+# Environment files (keep .env.example, not .env)
+backend/.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+
+# Node (if any tooling)
+node_modules/
+npm-debug.log
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Secrets
+*.pem
+*.key
